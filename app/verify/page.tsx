@@ -14,10 +14,14 @@ import {
 import Footer from "../components/Footer";
 import { fadeUp, EASE_PREMIUM } from "@/app/lib/motion";
 
-// Demo OTP
 const DEMO_OTP = "123456";
 
-// OTP Input Component
+/**
+ * OTPInput Component
+ * 
+ * Provides an accessible 6-digit numeric input with auto-focus progression,
+ * keyboard backspace navigation, paste parsing, and error feedback states.
+ */
 function OTPInput({
   length = 6,
   onComplete,
@@ -129,6 +133,13 @@ function OTPInput({
 
 type VerifyStep = "phone" | "otp";
 
+/**
+ * VerifyPage
+ * 
+ * Implements a two-step authentication workflow for valet customers:
+ * 1. Mobile Number Submission: Validates 10-digit phone format.
+ * 2. OTP Verification: Validates the one-time password and routes to vehicle status.
+ */
 export default function VerifyPage() {
   const router = useRouter();
   const [step, setStep] = useState<VerifyStep>("phone");
@@ -141,7 +152,6 @@ export default function VerifyPage() {
 
   const canResend = step === "otp" && countdown === 0;
 
-  // Countdown timer
   useEffect(() => {
     if (step !== "otp" || countdown <= 0) return;
     const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
@@ -196,7 +206,6 @@ export default function VerifyPage() {
 
   return (
     <main className="min-h-screen bg-bg0 flex flex-col">
-      {/* Header */}
       <motion.header
         className="px-6 py-5"
         initial={{ opacity: 0, y: -10 }}
@@ -209,7 +218,6 @@ export default function VerifyPage() {
         </Link>
       </motion.header>
 
-      {/* Main Content */}
       <div className="flex-1 px-6 pb-8">
         <div className="max-w-sm mx-auto">
           <motion.div
@@ -218,7 +226,6 @@ export default function VerifyPage() {
             animate="visible"
             className="flex flex-col gap-8"
           >
-            {/* Icon */}
             <motion.div
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -228,7 +235,6 @@ export default function VerifyPage() {
               <ShieldCheck className="w-10 h-10 text-fg0" />
             </motion.div>
 
-            {/* Animate between steps */}
             <AnimatePresence mode="wait">
               {step === "phone" ? (
                 <motion.div
@@ -238,7 +244,6 @@ export default function VerifyPage() {
                   exit={{ opacity: 0, x: 20 }}
                   className="flex flex-col gap-6"
                 >
-                  {/* Heading */}
                   <div className="text-center">
                     <h1 className="text-2xl font-bold text-bg1 mb-2">
                       Verify Your Identity
@@ -248,7 +253,6 @@ export default function VerifyPage() {
                     </p>
                   </div>
 
-                  {/* Phone Form */}
                   <form onSubmit={handlePhoneSubmit} className="flex flex-col gap-4">
                     <div>
                       <input
@@ -294,10 +298,8 @@ export default function VerifyPage() {
                   exit={{ opacity: 0, x: -20 }}
                   className="flex flex-col gap-6"
                 >
-                  {/* OTP Step */}
                   {!isSuccess ? (
                     <>
-                      {/* Heading */}
                       <div className="text-center">
                         <h1 className="text-2xl font-bold text-bg1 mb-2">
                           Enter Verification Code
@@ -307,14 +309,12 @@ export default function VerifyPage() {
                         </p>
                       </div>
 
-                      {/* OTP Input */}
                       <OTPInput
                         onComplete={handleOTPComplete}
                         error={otpError}
                         disabled={isVerifying}
                       />
 
-                      {/* Loading */}
                       {isVerifying && (
                         <div className="flex items-center justify-center gap-2">
                           <motion.div
@@ -326,7 +326,6 @@ export default function VerifyPage() {
                         </div>
                       )}
 
-                      {/* Countdown / Resend */}
                       <div className="text-center">
                         {canResend ? (
                           <button
@@ -343,13 +342,11 @@ export default function VerifyPage() {
                         )}
                       </div>
 
-                      {/* Demo hint */}
                       <p className="text-xs text-bg1/30 text-center">
                         Demo: Enter 123456
                       </p>
                     </>
                   ) : (
-                    /* Success */
                     <motion.div
                       initial={{ scale: 0.8, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
@@ -373,7 +370,6 @@ export default function VerifyPage() {
         </div>
       </div>
 
-      {/* Footer */}
       <Footer />
     </main>
   );
