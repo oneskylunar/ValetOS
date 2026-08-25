@@ -1,23 +1,16 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  MapPin,
-  ArrowLeft,
-  RotateCcw,
-  CheckCircle2,
-} from "lucide-react";
+import { MapPin, ArrowLeft, RotateCcw, CheckCircle2 } from "lucide-react";
 import Footer from "../components/Footer";
-import { useOTPInput, OTPInputDisplay } from "../components/useOTPInput";
+import OTPInput, { OTPInputRef } from "../components/OTPInput";
 import { fadeUp, EASE_PREMIUM } from "@/app/lib/motion";
 
-// Demo OTP
 const DEMO_OTP = "123456";
 
-// Mock data
 const SELF_PARKING_DATA = {
   spot: "A-12",
   floor: "Ground Floor",
@@ -30,44 +23,30 @@ export default function VerifySelfExitPage() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [countdown, setCountdown] = useState(30);
-  const [canResend, setCanResend] = useState(false);
   const [exitCountdown, setExitCountdown] = useState(5);
+  const otpRef = useRef<OTPInputRef>(null);
 
-  const {
-    otp,
-    inputRefs,
-    handleChange: handleOTPChange,
-    handleKeyDown: handleOTPKeyDown,
-    handlePaste: handleOTPPaste,
-  } = useOTPInput({
-    onComplete: handleOTPComplete,
-  });
+  const canResend = countdown === 0;
 
-  // Get phone from session on mount and immediately go to OTP step
   useEffect(() => {
     const storedPhone = sessionStorage.getItem("valetos.self-parking.phone");
     if (storedPhone) {
       setPhone(storedPhone);
-      // Automatically simulate OTP sent - go directly to OTP step
       setCountdown(30);
-      setCanResend(false);
     }
   }, []);
 
   // Countdown timer for OTP
   useEffect(() => {
-    if (countdown > 0) {
-      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-      return () => clearTimeout(timer);
-    } else {
-      setCanResend(true);
-    }
+    if (countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
   }, [countdown]);
 
   // Exit countdown after success
   useEffect(() => {
     if (isSuccess && exitCountdown > 0) {
-      const timer = setTimeout(() => setExitCountdown(exitCountdown - 1), 1000);
+      const timer = setTimeout(() => setExitCountdown((c) => c - 1), 1000);
       return () => clearTimeout(timer);
     } else if (isSuccess && exitCountdown === 0) {
       sessionStorage.removeItem("valetos.self-parking.phone");
@@ -86,13 +65,13 @@ export default function VerifySelfExitPage() {
         setIsVerifying(false);
         setOtpError("Invalid OTP. Please try again.");
       }
-    }, 1000);
+    }, 800);
   }
 
   function handleResend() {
     if (!canResend) return;
+    otpRef.current?.reset();
     setCountdown(30);
-    setCanResend(false);
     setOtpError("");
   }
 
@@ -134,7 +113,6 @@ export default function VerifySelfExitPage() {
                   className="fixed inset-0 bg-bg0 z-50 flex items-center justify-center p-6"
                 >
                   <div className="text-center">
-                    {/* Success Icon */}
                     <motion.div
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
@@ -144,21 +122,13 @@ export default function VerifySelfExitPage() {
                       <CheckCircle2 className="w-12 h-12 text-white" />
                     </motion.div>
 
-                    <h2 className="text-2xl font-bold text-bg1 mb-2">
-                      Parking Session Completed
-                    </h2>
-                    <p className="text-bg1/70 mb-2">
-                      Your vehicle has successfully exited
-                    </p>
+                    <h2 className="text-2xl font-bold text-bg1 mb-2">Parking Session Completed</h2>
+                    <p className="text-bg1/70 mb-2">Your vehicle has successfully exited</p>
                     <p className="text-lg font-medium text-fg0 mb-6">
                       {SELF_PARKING_DATA.floor} - Spot {SELF_PARKING_DATA.spot}
                     </p>
-                    <p className="text-sm text-bg1/50 mb-2">
-                      Thank you for using ValetOS.
-                    </p>
-                    <p className="text-xs text-bg1/30">
-                      Redirecting in {exitCountdown} seconds...
-                    </p>
+                    <p className="text-sm text-bg1/50 mb-2">Thank you for using ValetOS.</p>
+                    <p className="text-xs text-bg1/30">Redirecting in {exitCountdown} seconds...</p>
                   </div>
                 </motion.div>
               ) : null}
@@ -174,34 +144,24 @@ export default function VerifySelfExitPage() {
               <MapPin className="w-10 h-10 text-fg0" />
             </motion.div>
 
-            {/* OTP Step - No phone step, go directly to OTP */}
+            {/* OTP Step */}
             <motion.div
               initial={{ opacity: 0, x: 20 }}
               animate={{ opacity: 1, x: 0 }}
               className="flex flex-col gap-6"
             >
-              {/* Heading */}
               <div className="text-center">
-                <h1 className="text-2xl font-bold text-bg1 mb-2">
-                  Exit Parking
-                </h1>
-                <p className="text-sm text-bg1/60">
-                  Demo OTP sent to {formatPhone(phone)}
-                </p>
+                <h1 className="text-2xl font-bold text-bg1 mb-2">Exit Parking</h1>
+                <p className="text-sm text-bg1/60">Demo OTP sent to {formatPhone(phone)}</p>
               </div>
 
-              {/* OTP Input */}
-              <OTPInputDisplay
-                otp={otp}
-                inputRefs={inputRefs}
-                handleChange={handleOTPChange}
-                handleKeyDown={handleOTPKeyDown}
-                handlePaste={handleOTPPaste}
+              <OTPInput
+                ref={otpRef}
+                onComplete={handleOTPComplete}
                 error={otpError}
                 disabled={isVerifying}
               />
 
-              {/* Loading */}
               {isVerifying && (
                 <div className="flex items-center justify-center gap-2">
                   <motion.div
@@ -213,7 +173,6 @@ export default function VerifySelfExitPage() {
                 </div>
               )}
 
-              {/* Countdown / Resend */}
               <div className="text-center">
                 {canResend ? (
                   <button
@@ -224,22 +183,16 @@ export default function VerifySelfExitPage() {
                     Resend OTP
                   </button>
                 ) : (
-                  <p className="text-sm text-bg1/50">
-                    Resend OTP in {countdown}s
-                  </p>
+                  <p className="text-sm text-bg1/50">Resend OTP in {countdown}s</p>
                 )}
               </div>
 
-              {/* Demo hint */}
-              <p className="text-xs text-bg1/30 text-center">
-                Demo: Enter 123456
-              </p>
+              <p className="text-xs text-bg1/30 text-center">Demo: Enter 123456</p>
             </motion.div>
           </motion.div>
         </div>
       </div>
 
-      {/* Footer */}
       <Footer />
     </main>
   );
