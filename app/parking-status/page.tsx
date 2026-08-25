@@ -1,44 +1,32 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Smartphone, ShieldCheck, ArrowRight, ArrowLeft } from "lucide-react";
 import Footer from "../components/Footer";
 import InfoCard from "../components/InfoCard";
+import StatusBadge from "../components/StatusBadge";
+import { DEFAULT_VALET_SESSION, STORAGE_KEYS } from "@/app/lib/parkingData";
 import { fadeUp, EASE_PREMIUM } from "@/app/lib/motion";
-
-// Mock data
-const MOCK_DATA = {
-  phone: "9876543210",
-  vehicleNumber: "KA 01 AB 1234",
-  customerName: "Arya",
-  valetName: "Rahul Sharma",
-  valetId: "EMP-004",
-  status: "Vehicle Parked",
-  location: "Phoenix Mall",
-  floor: "Basement 1",
-  slot: "B12",
-  lastUpdated: "2 minutes ago",
-};
-
-// Status Badge Component
-function StatusBadge({ accent = false }: { accent?: boolean }) {
-  return (
-    <span
-      className={`px-4 py-2 rounded-full text-sm font-medium ${
-        accent
-          ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20"
-          : "bg-fg0/10 text-fg0 border border-fg0/20"
-      }`}
-    >
-      {MOCK_DATA.status}
-    </span>
-  );
-}
 
 export default function ParkingStatusPage() {
   const router = useRouter();
+  const [session] = useState(() => {
+    if (typeof window !== "undefined") {
+      const storedVehicle = sessionStorage.getItem(STORAGE_KEYS.VEHICLE_NUMBER);
+      const storedPhone = sessionStorage.getItem(STORAGE_KEYS.PHONE);
+      if (storedVehicle || storedPhone) {
+        return {
+          ...DEFAULT_VALET_SESSION,
+          vehicleNumber: storedVehicle || DEFAULT_VALET_SESSION.vehicleNumber,
+          phone: storedPhone || DEFAULT_VALET_SESSION.phone,
+        };
+      }
+    }
+    return DEFAULT_VALET_SESSION;
+  });
 
   const handleRetrieveCar = () => {
     router.push("/retrieve-verify");
@@ -70,12 +58,8 @@ export default function ParkingStatusPage() {
           >
             {/* Heading */}
             <div className="text-center">
-              <h1 className="text-2xl font-bold text-bg1 mb-2">
-                Parking Status
-              </h1>
-              <p className="text-sm text-bg1/60">
-                Your vehicle is safely parked
-              </p>
+              <h1 className="text-2xl font-bold text-bg1 mb-2">Parking Status</h1>
+              <p className="text-sm text-bg1/60">Your vehicle is safely parked</p>
             </div>
 
             {/* Vehicle Card */}
@@ -91,13 +75,13 @@ export default function ParkingStatusPage() {
                 </div>
               </div>
               <h2 className="text-2xl font-bold text-bg1 text-center tracking-wider">
-                {MOCK_DATA.vehicleNumber}
+                {session.vehicleNumber}
               </h2>
             </motion.div>
 
             {/* Status Badge */}
             <div className="flex justify-center">
-              <StatusBadge accent />
+              <StatusBadge status={session.status} accent />
             </div>
 
             {/* Info Cards */}
@@ -105,27 +89,27 @@ export default function ParkingStatusPage() {
               <InfoCard
                 icon={ShieldCheck}
                 label="Valet Driver"
-                value={MOCK_DATA.valetName}
+                value={session.valetName}
               />
               <InfoCard
                 icon={ShieldCheck}
                 label="Employee ID"
-                value={MOCK_DATA.valetId}
+                value={session.valetId}
               />
               <InfoCard
                 icon={ShieldCheck}
                 label="Parking Location"
                 value={
                   <div>
-                    <div>{MOCK_DATA.location}</div>
-                    <div className="text-sm text-bg1/60">{MOCK_DATA.floor} - Slot {MOCK_DATA.slot}</div>
+                    <div>{session.location}</div>
+                    <div className="text-sm text-bg1/60">{session.floor} - Slot {session.slot}</div>
                   </div>
                 }
               />
               <InfoCard
                 icon={ShieldCheck}
                 label="Last Updated"
-                value={MOCK_DATA.lastUpdated}
+                value={session.lastUpdated}
                 accent
               />
             </div>
