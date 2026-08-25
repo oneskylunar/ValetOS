@@ -1,22 +1,14 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  ShieldCheck,
-  ArrowLeft,
-  ArrowRight,
-  RotateCcw,
-  CheckCircle2,
-  MapPin,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, RotateCcw, CheckCircle2, MapPin } from "lucide-react";
 import Footer from "../components/Footer";
-import { useOTPInput, OTPInputDisplay } from "../components/useOTPInput";
+import OTPInput, { OTPInputRef } from "../components/OTPInput";
 import { fadeUp, EASE_PREMIUM } from "@/app/lib/motion";
 
-// Demo OTP
 const DEMO_OTP = "123456";
 
 type VerifyStep = "phone" | "otp";
@@ -30,28 +22,15 @@ export default function VerifySelfPage() {
   const [isVerifying, setIsVerifying] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [countdown, setCountdown] = useState(30);
-  const [canResend, setCanResend] = useState(false);
+  const otpRef = useRef<OTPInputRef>(null);
 
-  const {
-    otp,
-    inputRefs,
-    handleChange: handleOTPChange,
-    handleKeyDown: handleOTPKeyDown,
-    handlePaste: handleOTPPaste,
-    reset: resetOTP,
-  } = useOTPInput({
-    onComplete: handleOTPComplete,
-  });
+  const canResend = step === "otp" && countdown === 0;
 
   // Countdown timer
   useEffect(() => {
-    if (step !== "otp") return;
-    if (countdown > 0) {
-      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-      return () => clearTimeout(timer);
-    } else {
-      setCanResend(true);
-    }
+    if (step !== "otp" || countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
   }, [countdown, step]);
 
   function handlePhoneSubmit(e: React.FormEvent) {
@@ -67,10 +46,10 @@ export default function VerifySelfPage() {
       return;
     }
 
+    sessionStorage.setItem("valetos.self-parking.phone", phone);
     setPhoneError("");
     setStep("otp");
     setCountdown(30);
-    setCanResend(false);
   }
 
   function handleOTPComplete(otpValue: string) {
@@ -80,7 +59,6 @@ export default function VerifySelfPage() {
     setTimeout(() => {
       if (otpValue === DEMO_OTP) {
         setIsSuccess(true);
-        // Store phone in sessionStorage for the next page
         sessionStorage.setItem("valetos.self-parking.phone", phone);
         setTimeout(() => {
           router.push("/self-parking-status");
@@ -89,13 +67,13 @@ export default function VerifySelfPage() {
         setIsVerifying(false);
         setOtpError("Invalid OTP. Please try again.");
       }
-    }, 1000);
+    }, 800);
   }
 
   function handleResend() {
     if (!canResend) return;
+    otpRef.current?.reset();
     setCountdown(30);
-    setCanResend(false);
     setOtpError("");
   }
 
@@ -148,17 +126,13 @@ export default function VerifySelfPage() {
                   exit={{ opacity: 0, x: 20 }}
                   className="flex flex-col gap-6"
                 >
-                  {/* Heading */}
                   <div className="text-center">
-                    <h1 className="text-2xl font-bold text-bg1 mb-2">
-                      Self-Parking Verification
-                    </h1>
+                    <h1 className="text-2xl font-bold text-bg1 mb-2">Self-Parking Verification</h1>
                     <p className="text-sm text-bg1/60">
                       Enter the mobile number associated with your parking session to verify your identity.
                     </p>
                   </div>
 
-                  {/* Phone Form */}
                   <form onSubmit={handlePhoneSubmit} className="flex flex-col gap-4">
                     <div>
                       <input
@@ -177,9 +151,7 @@ export default function VerifySelfPage() {
                         }`}
                         inputMode="tel"
                       />
-                      {phoneError && (
-                        <p className="text-red-500 text-xs mt-2 text-center">{phoneError}</p>
-                      )}
+                      {phoneError && <p className="text-red-500 text-xs mt-2 text-center">{phoneError}</p>}
                     </div>
 
                     <button
@@ -204,31 +176,20 @@ export default function VerifySelfPage() {
                   exit={{ opacity: 0, x: -20 }}
                   className="flex flex-col gap-6"
                 >
-                  {/* OTP Step */}
                   {!isSuccess ? (
                     <>
-                      {/* Heading */}
                       <div className="text-center">
-                        <h1 className="text-2xl font-bold text-bg1 mb-2">
-                          Enter Verification Code
-                        </h1>
-                        <p className="text-sm text-bg1/60">
-                          We&apos;ve sent a 6-digit OTP to {formatPhone(phone)}
-                        </p>
+                        <h1 className="text-2xl font-bold text-bg1 mb-2">Enter Verification Code</h1>
+                        <p className="text-sm text-bg1/60">We&apos;ve sent a 6-digit OTP to {formatPhone(phone)}</p>
                       </div>
 
-                      {/* OTP Input */}
-                      <OTPInputDisplay
-                        otp={otp}
-                        inputRefs={inputRefs}
-                        handleChange={handleOTPChange}
-                        handleKeyDown={handleOTPKeyDown}
-                        handlePaste={handleOTPPaste}
+                      <OTPInput
+                        ref={otpRef}
+                        onComplete={handleOTPComplete}
                         error={otpError}
                         disabled={isVerifying}
                       />
 
-                      {/* Loading */}
                       {isVerifying && (
                         <div className="flex items-center justify-center gap-2">
                           <motion.div
@@ -240,7 +201,6 @@ export default function VerifySelfPage() {
                         </div>
                       )}
 
-                      {/* Countdown / Resend */}
                       <div className="text-center">
                         {canResend ? (
                           <button
@@ -251,19 +211,13 @@ export default function VerifySelfPage() {
                             Resend OTP
                           </button>
                         ) : (
-                          <p className="text-sm text-bg1/50">
-                            Resend OTP in {countdown}s
-                          </p>
+                          <p className="text-sm text-bg1/50">Resend OTP in {countdown}s</p>
                         )}
                       </div>
 
-                      {/* Demo hint */}
-                      <p className="text-xs text-bg1/30 text-center">
-                        Demo: Enter 123456
-                      </p>
+                      <p className="text-xs text-bg1/30 text-center">Demo: Enter 123456</p>
                     </>
                   ) : (
-                    /* Success */
                     <motion.div
                       initial={{ scale: 0.8, opacity: 0 }}
                       animate={{ scale: 1, opacity: 1 }}
@@ -287,7 +241,6 @@ export default function VerifySelfPage() {
         </div>
       </div>
 
-      {/* Footer */}
       <Footer />
     </main>
   );

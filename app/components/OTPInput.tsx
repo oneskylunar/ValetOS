@@ -1,39 +1,60 @@
 "use client";
 
-import { useState, useRef, useEffect, ChangeEvent, KeyboardEvent } from "react";
+import { useState, useRef, useEffect, ChangeEvent, KeyboardEvent, useImperativeHandle, forwardRef } from "react";
 import { motion } from "framer-motion";
+
+export interface OTPInputRef {
+  reset: () => void;
+  focus: () => void;
+}
 
 interface OTPInputProps {
   length?: number;
   onComplete: (otp: string) => void;
+  onChange?: (otp: string) => void;
   error?: string;
   disabled?: boolean;
+  autoFocus?: boolean;
 }
 
-export default function OTPInput({ length = 6, onComplete, error, disabled }: OTPInputProps) {
+const OTPInput = forwardRef<OTPInputRef, OTPInputProps>(function OTPInput(
+  { length = 6, onComplete, onChange, error, disabled, autoFocus = true },
+  ref
+) {
   const [otp, setOtp] = useState<string[]>(new Array(length).fill(""));
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
+  useImperativeHandle(ref, () => ({
+    reset: () => {
+      setOtp(new Array(length).fill(""));
+      inputRefs.current[0]?.focus();
+    },
+    focus: () => {
+      inputRefs.current[0]?.focus();
+    },
+  }));
+
   useEffect(() => {
-    // Focus first input on mount
-    inputRefs.current[0]?.focus();
-  }, []);
+    if (autoFocus) {
+      inputRefs.current[0]?.focus();
+    }
+  }, [autoFocus]);
 
   const handleChange = (index: number, value: string) => {
-    if (!/^\d*$/.test(value)) return; // Only digits
+    if (!/^\d*$/.test(value)) return;
 
     const newOtp = [...otp];
-    newOtp[index] = value.slice(-1); // Take only last character
+    newOtp[index] = value.slice(-1);
     setOtp(newOtp);
 
-    // Auto-focus next input
+    const joinedOtp = newOtp.join("");
+    if (onChange) onChange(joinedOtp);
+
     if (value && index < length - 1) {
       inputRefs.current[index + 1]?.focus();
     }
 
-    // Check if complete
-    const joinedOtp = newOtp.join("");
-    if (joinedOtp.length === length) {
+    if (joinedOtp.length === length && !newOtp.includes("")) {
       onComplete(joinedOtp);
     }
   };
@@ -41,21 +62,20 @@ export default function OTPInput({ length = 6, onComplete, error, disabled }: OT
   const handleKeyDown = (index: number, e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Backspace") {
       if (!otp[index] && index > 0) {
-        // Move to previous input if current is empty
         inputRefs.current[index - 1]?.focus();
       } else {
         const newOtp = [...otp];
         newOtp[index] = "";
         setOtp(newOtp);
+        if (onChange) onChange(newOtp.join(""));
       }
     }
   };
 
   const handlePaste = (e: React.ClipboardEvent) => {
     e.preventDefault();
-    const pastedData = e.clipboardData.getData("text").slice(0, length);
-
-    if (!/^\d+$/.test(pastedData)) return; // Only digits
+    const pastedData = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, length);
+    if (!pastedData) return;
 
     const newOtp = [...otp];
     for (let i = 0; i < pastedData.length; i++) {
@@ -63,13 +83,14 @@ export default function OTPInput({ length = 6, onComplete, error, disabled }: OT
     }
     setOtp(newOtp);
 
-    // Focus last filled input or first empty
-    const lastFilledIndex = Math.min(pastedData.length, length - 1);
-    inputRefs.current[lastFilledIndex]?.focus();
+    const joinedOtp = newOtp.join("");
+    if (onChange) onChange(joinedOtp);
 
-    // Check if complete
-    if (pastedData.length === length) {
-      onComplete(pastedData);
+    const nextIndex = Math.min(pastedData.length, length - 1);
+    inputRefs.current[nextIndex]?.focus();
+
+    if (joinedOtp.length === length && !newOtp.includes("")) {
+      onComplete(joinedOtp);
     }
   };
 
@@ -79,7 +100,9 @@ export default function OTPInput({ length = 6, onComplete, error, disabled }: OT
         {otp.map((digit, index) => (
           <motion.input
             key={index}
-            ref={(el) => { inputRefs.current[index] = el; }}
+            ref={(el) => {
+              inputRefs.current[index] = el;
+            }}
             type="text"
             inputMode="numeric"
             maxLength={1}
@@ -89,9 +112,10 @@ export default function OTPInput({ length = 6, onComplete, error, disabled }: OT
             onPaste={handlePaste}
             disabled={disabled}
             className={`w-12 h-14 text-center text-xl font-bold rounded-xl border-2 outline-none transition-all duration-200
-              ${error
-                ? "border-red-400 bg-red-50 text-red-600"
-                : "border-bg1/20 bg-white text-bg1 focus:border-fg0 focus:ring-2 focus:ring-fg0/20"
+              ${
+                error
+                  ? "border-red-400 bg-red-50 text-red-600"
+                  : "border-bg1/20 bg-white text-bg1 focus:border-fg0 focus:ring-2 focus:ring-fg0/20"
               }
               ${disabled ? "opacity-50 cursor-not-allowed" : ""}
             `}
@@ -111,4 +135,6 @@ export default function OTPInput({ length = 6, onComplete, error, disabled }: OT
       )}
     </div>
   );
-}
+});
+
+export default OTPInput;

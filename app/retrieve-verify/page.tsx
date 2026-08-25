@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { ShieldCheck, ArrowLeft, RotateCcw } from "lucide-react";
 import Footer from "../components/Footer";
-import OTPInput from "../components/OTPInput";
+import OTPInput, { OTPInputRef } from "../components/OTPInput";
 import { fadeUp, EASE_PREMIUM } from "@/app/lib/motion";
 
 const DEMO_OTP = "123456";
@@ -17,27 +17,24 @@ export default function RetrieveVerifyPage() {
   const [error, setError] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const [countdown, setCountdown] = useState(30);
-  const [canResend, setCanResend] = useState(false);
+  const otpRef = useRef<OTPInputRef>(null);
+
+  const canResend = countdown === 0;
 
   // Countdown timer
   useEffect(() => {
-    if (countdown > 0) {
-      const timer = setTimeout(() => setCountdown(countdown - 1), 1000);
-      return () => clearTimeout(timer);
-    } else {
-      setCanResend(true);
-    }
+    if (countdown <= 0) return;
+    const timer = setTimeout(() => setCountdown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
   }, [countdown]);
 
   const handleOTPComplete = (otp: string) => {
     setError("");
     setIsVerifying(true);
 
-    // Simulate verification delay
     setTimeout(() => {
       if (otp === DEMO_OTP) {
         setIsSuccess(true);
-        // Redirect after success animation
         setTimeout(() => {
           router.push("/retrieval-progress");
         }, 800);
@@ -45,14 +42,13 @@ export default function RetrieveVerifyPage() {
         setIsVerifying(false);
         setError("Invalid OTP. Please try again.");
       }
-    }, 1000);
+    }, 800);
   };
 
   const handleResend = () => {
     if (!canResend) return;
-    // TODO: Resend OTP via backend
+    otpRef.current?.reset();
     setCountdown(30);
-    setCanResend(false);
     setError("");
   };
 
@@ -92,9 +88,7 @@ export default function RetrieveVerifyPage() {
 
             {/* Heading */}
             <div className="text-center">
-              <h1 className="text-2xl font-bold text-bg1 mb-2">
-                Confirm Vehicle Retrieval
-              </h1>
+              <h1 className="text-2xl font-bold text-bg1 mb-2">Confirm Vehicle Retrieval</h1>
               <p className="text-sm text-bg1/60">
                 For your security, verify your identity before requesting vehicle retrieval.
               </p>
@@ -110,6 +104,7 @@ export default function RetrieveVerifyPage() {
                   exit={{ opacity: 0, y: -20 }}
                 >
                   <OTPInput
+                    ref={otpRef}
                     onComplete={handleOTPComplete}
                     error={error}
                     disabled={isVerifying}
@@ -138,16 +133,12 @@ export default function RetrieveVerifyPage() {
                         Resend OTP
                       </button>
                     ) : (
-                      <p className="text-sm text-bg1/50">
-                        Resend OTP in {countdown}s
-                      </p>
+                      <p className="text-sm text-bg1/50">Resend OTP in {countdown}s</p>
                     )}
                   </div>
 
                   {/* Demo hint */}
-                  <p className="text-xs text-bg1/30 text-center mt-4">
-                    Demo: Enter 123456
-                  </p>
+                  <p className="text-xs text-bg1/30 text-center mt-4">Demo: Enter 123456</p>
                 </motion.div>
               ) : (
                 <motion.div
