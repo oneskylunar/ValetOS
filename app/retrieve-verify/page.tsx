@@ -7,6 +7,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { ShieldCheck, ArrowLeft, RotateCcw } from "lucide-react";
 import Footer from "../components/Footer";
 import OTPInput from "../components/OTPInput";
+import { STORAGE_KEYS } from "@/app/lib/parkingData";
+import { api } from "@/app/lib/api";
 import { fadeUp, EASE_PREMIUM } from "@/app/lib/motion";
 
 const DEMO_OTP = "123456";
@@ -29,15 +31,29 @@ export default function RetrieveVerifyPage() {
     }
   }, [countdown]);
 
+  /**
+   * Verification and backend pickup creation:
+   * 1. Validates entered OTP against DEMO_OTP.
+   * 2. When valid, attempts to register a pickup request on the Express backend (POST /pickup)
+   *    for the vehicle stored in session, while gracefully continuing if offline.
+   * 3. Transitions to retrieval progress screen upon completion.
+   */
   const handleOTPComplete = (otp: string) => {
     setError("");
     setIsVerifying(true);
 
-    // Simulate verification delay
-    setTimeout(() => {
+    setTimeout(async () => {
       if (otp === DEMO_OTP) {
         setIsSuccess(true);
-        // Redirect after success animation
+
+        const plate = typeof window !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.VEHICLE_NUMBER) : null;
+        if (plate) {
+          const veh = await api.getVehicleByPlate(plate);
+          if (veh) {
+            await api.createPickup(veh.id);
+          }
+        }
+
         setTimeout(() => {
           router.push("/retrieval-progress");
         }, 800);
@@ -45,7 +61,7 @@ export default function RetrieveVerifyPage() {
         setIsVerifying(false);
         setError("Invalid OTP. Please try again.");
       }
-    }, 1000);
+    }, 800);
   };
 
   const handleResend = () => {

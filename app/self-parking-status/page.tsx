@@ -3,73 +3,33 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { motion, AnimatePresence } from "framer-motion";
-import {
-  Car,
-  MapPin,
-  Clock,
-  Phone,
-  ArrowLeft,
-  ArrowRight,
-} from "lucide-react";
+import { motion } from "framer-motion";
+import { Car, MapPin, Clock, Phone, ArrowLeft, ArrowRight } from "lucide-react";
 import Footer from "../components/Footer";
 import InfoCard from "../components/InfoCard";
+import StatusBadge from "../components/StatusBadge";
+import { DEFAULT_SELF_PARKING, STORAGE_KEYS } from "@/app/lib/parkingData";
 import { fadeUp, EASE_PREMIUM } from "@/app/lib/motion";
-
-// Default mock data for self-parking
-const DEFAULT_SELF_PARKING_DATA = {
-  vehicleNumber: "DL 01 AB 1234",
-  vehicleType: "Sedan",
-  spot: "A-12",
-  floor: "Ground Floor",
-  location: "Phoenix Mall",
-  checkInTime: new Date(Date.now() - 84 * 60 * 1000), // 84 minutes ago
-  status: "Occupied",
-  session: "Active",
-};
-
-// Generate parking slots for visualization
-function generateParkingSlots(userSpot: string) {
-  const spots = [];
-  const letters = ["A", "B", "C", "D"];
-  const spotsPerRow = 8;
-
-  for (let row = 0; row < 4; row++) {
-    const letter = letters[row];
-    for (let i = 1; i <= spotsPerRow; i++) {
-      const spotId = `${letter}-${i}`;
-      spots.push({
-        id: spotId,
-        isUserSpot: spotId === userSpot,
-      });
-    }
-  }
-  return spots;
-}
 
 export default function SelfParkingStatusPage() {
   const router = useRouter();
   const [parkingDuration, setParkingDuration] = useState("00:00:00");
-
-  // Get phone and vehicle number from session storage
-  const [phone, setPhone] = useState("");
-  const [vehicleNumber, setVehicleNumber] = useState("");
-
-  useEffect(() => {
-    const storedPhone = sessionStorage.getItem("valetos.self-parking.phone");
-    if (storedPhone) {
-      setPhone(storedPhone);
+  const [phone] = useState(() => {
+    if (typeof window !== "undefined") {
+      return sessionStorage.getItem(STORAGE_KEYS.SELF_PHONE) || "";
     }
-
-    const storedVehicleNumber = sessionStorage.getItem("valetos.self-parking.vehicleNumber");
-    if (storedVehicleNumber) {
-      setVehicleNumber(storedVehicleNumber);
+    return "";
+  });
+  const [vehicleNumber] = useState(() => {
+    if (typeof window !== "undefined") {
+      return sessionStorage.getItem(STORAGE_KEYS.SELF_VEHICLE) || DEFAULT_SELF_PARKING.vehicleNumber;
     }
-  }, []);
+    return DEFAULT_SELF_PARKING.vehicleNumber;
+  });
 
   // Parking duration timer
   useEffect(() => {
-    const startTime = DEFAULT_SELF_PARKING_DATA.checkInTime.getTime();
+    const startTime = new Date(DEFAULT_SELF_PARKING.checkInTime).getTime();
 
     const updateDuration = () => {
       const now = Date.now();
@@ -91,28 +51,21 @@ export default function SelfParkingStatusPage() {
     return () => clearInterval(interval);
   }, []);
 
-  // Format phone number
   const formatPhone = (p: string) => {
     if (!p) return "---";
     return `+91 ${p.slice(0, 5)} ${p.slice(5)}`;
   };
 
-  // Format check-in time
   const formatCheckIn = () => {
-    return DEFAULT_SELF_PARKING_DATA.checkInTime.toLocaleTimeString([], {
+    return new Date(DEFAULT_SELF_PARKING.checkInTime).toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
     });
   };
 
-  // Handle exit parking - navigate to verification
   const handleExitParking = () => {
     router.push("/verify-self-exit");
   };
-
-  // Use entered vehicle number if available, otherwise use default
-  const displayVehicleNumber = vehicleNumber || DEFAULT_SELF_PARKING_DATA.vehicleNumber;
-  const parkingSlots = generateParkingSlots(DEFAULT_SELF_PARKING_DATA.spot);
 
   return (
     <main className="min-h-screen bg-bg0 flex flex-col">
@@ -140,15 +93,11 @@ export default function SelfParkingStatusPage() {
           >
             {/* Heading */}
             <div className="text-center">
-              <h1 className="text-2xl font-bold text-bg1 mb-2">
-                Self-Parking Session
-              </h1>
-              <p className="text-sm text-bg1/60">
-                Your parking information
-              </p>
+              <h1 className="text-2xl font-bold text-bg1 mb-2">Self-Parking Session</h1>
+              <p className="text-sm text-bg1/60">Your parking information</p>
             </div>
 
-            {/* Main Location Card - Most Important */}
+            {/* Main Location Card */}
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
@@ -156,8 +105,8 @@ export default function SelfParkingStatusPage() {
               className="bg-gradient-to-br from-fg0/20 to-fg0/5 border-2 border-fg0/30 rounded-2xl p-6 text-center"
             >
               <p className="text-sm text-fg0/70 uppercase tracking-wider mb-2">You parked at</p>
-              <h2 className="text-3xl font-bold text-fg0 mb-1">{DEFAULT_SELF_PARKING_DATA.floor}</h2>
-              <p className="text-2xl font-bold text-fg0">Parking Spot {DEFAULT_SELF_PARKING_DATA.spot}</p>
+              <h2 className="text-3xl font-bold text-fg0 mb-1">{DEFAULT_SELF_PARKING.floor}</h2>
+              <p className="text-2xl font-bold text-fg0">Parking Spot {DEFAULT_SELF_PARKING.spot}</p>
             </motion.div>
 
             {/* Parking Duration Timer */}
@@ -191,7 +140,7 @@ export default function SelfParkingStatusPage() {
                   <div key={letter} className="flex gap-1 justify-center">
                     {Array.from({ length: 8 }).map((_, idx) => {
                       const spotId = `${letter}-${idx + 1}`;
-                      const isUserSpot = spotId === DEFAULT_SELF_PARKING_DATA.spot;
+                      const isUserSpot = spotId === DEFAULT_SELF_PARKING.spot;
                       return (
                         <div
                           key={spotId}
@@ -209,7 +158,6 @@ export default function SelfParkingStatusPage() {
                   </div>
                 ))}
               </div>
-              {/* Row labels */}
               <div className="flex justify-center gap-2 mt-2">
                 {["A", "B", "C", "D"].map((letter) => (
                   <div key={letter} className="w-8 text-center text-xs text-bg1/40 font-medium">
@@ -224,17 +172,17 @@ export default function SelfParkingStatusPage() {
               <InfoCard
                 icon={Car}
                 label="Vehicle Number"
-                value={displayVehicleNumber}
+                value={vehicleNumber}
               />
               <InfoCard
                 icon={Car}
                 label="Vehicle Type"
-                value={DEFAULT_SELF_PARKING_DATA.vehicleType}
+                value={DEFAULT_SELF_PARKING.vehicleType}
               />
               <InfoCard
                 icon={MapPin}
                 label="Location"
-                value={DEFAULT_SELF_PARKING_DATA.location}
+                value={DEFAULT_SELF_PARKING.location}
               />
               <InfoCard
                 icon={Clock}
@@ -249,14 +197,10 @@ export default function SelfParkingStatusPage() {
               />
             </div>
 
-            {/* Status Badge */}
+            {/* Status Badges */}
             <div className="flex justify-center gap-3">
-              <span className="px-4 py-2 bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 rounded-full text-sm font-medium">
-                {DEFAULT_SELF_PARKING_DATA.status}
-              </span>
-              <span className="px-4 py-2 bg-fg0/10 text-fg0 border border-fg0/20 rounded-full text-sm font-medium">
-                {DEFAULT_SELF_PARKING_DATA.session}
-              </span>
+              <StatusBadge status={DEFAULT_SELF_PARKING.status} accent />
+              <StatusBadge status={DEFAULT_SELF_PARKING.session} />
             </div>
 
             {/* Exit Button */}

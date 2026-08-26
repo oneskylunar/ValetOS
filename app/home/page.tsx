@@ -7,6 +7,7 @@ import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import Footer from "../components/Footer";
 import QRScanner from "./QRScanner";
+import { STORAGE_KEYS } from "@/app/lib/parkingData";
 import { fadeUp, EASE_PREMIUM } from "@/app/lib/motion";
 
 export default function HomePage() {
@@ -18,23 +19,20 @@ export default function HomePage() {
     router.push("/explore");
   };
 
-  // Callback when QR is scanned
-  const handleQRScan = (data: string) => {
-    // TODO:
-    // If scanned QR is a valet token,
-    // automatically populate vehicle number.
-    //
-    // Example: Parse QR data to extract vehicle number
-    // const extractedNumber = parseQRPayload(data);
-    // setVehicleNumber(extractedNumber);
-
-    // TODO:
-    // For self parking,
-    // preserve manually entered vehicle number.
-    // (Do nothing - the existing vehicleNumber state remains unchanged)
+  const handleVehicleChange = (val: string) => {
+    const upper = val.toUpperCase();
+    setVehicleNumber(upper);
+    if (upper.trim()) {
+      sessionStorage.setItem(STORAGE_KEYS.VEHICLE_NUMBER, upper.trim());
+    }
   };
 
-  // Handle when vehicle number is required but not entered
+  const handleQRScan = () => {
+    if (vehicleNumber.trim()) {
+      sessionStorage.setItem(STORAGE_KEYS.VEHICLE_NUMBER, vehicleNumber.trim());
+    }
+  };
+
   const handleVehicleNumberRequired = () => {
     setShowVehicleRequiredDialog(true);
   };
@@ -53,7 +51,6 @@ export default function HomePage() {
         transition={{ duration: 0.55, ease: EASE_PREMIUM }}
       >
         <div className="flex items-center justify-between">
-          {/* Logo */}
           <Link href="/" className="flex items-center gap-3">
             <Image
               src="/logo.png"
@@ -96,13 +93,13 @@ export default function HomePage() {
             id="vehicle-number"
             type="text"
             value={vehicleNumber}
-            onChange={(e) => setVehicleNumber(e.target.value.toUpperCase())}
+            onChange={(e) => handleVehicleChange(e.target.value)}
             placeholder="DL XX AB XXXX"
             className="w-full px-4 py-3.5 bg-white/50 border border-bg1/15 rounded-xl text-bg1 placeholder-bg1/40 placeholder:text-center placeholder:tracking-widest text-center focus:outline-none focus:border-fg0/40 focus:ring-2 focus:ring-fg0/10 transition-all duration-200 text-base font-medium"
           />
         </motion.div>
 
-        {/* Spacer to push button down and ensure footer is below fold */}
+        {/* Spacer */}
         <div className="flex-1 min-h-[60px]" />
 
         {/* Explore More Button */}
@@ -144,7 +141,6 @@ export default function HomePage() {
               className="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              {/* Warning Icon */}
               <div className="w-16 h-16 rounded-full bg-red-100 flex items-center justify-center mx-auto mb-5">
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -162,17 +158,11 @@ export default function HomePage() {
                 </svg>
               </div>
 
-              {/* Title */}
-              <h2 className="text-xl font-bold text-bg1 mb-2">
-                Vehicle Number Required
-              </h2>
-
-              {/* Message */}
+              <h2 className="text-xl font-bold text-bg1 mb-2">Vehicle Number Required</h2>
               <p className="text-sm text-bg1/70 mb-6">
                 Please enter your vehicle number before scanning the self-parking QR.
               </p>
 
-              {/* Dismiss Button */}
               <button
                 onClick={dismissVehicleRequiredDialog}
                 className="w-full px-6 py-3 bg-bg1 text-white font-bold rounded-full hover:bg-fg1 transition-all"

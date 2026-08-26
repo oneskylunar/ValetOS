@@ -4,44 +4,26 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import {
-  Smartphone,
-  ShieldCheck,
-  Clock,
-  CheckCircle2,
-} from "lucide-react";
+import { Smartphone, ShieldCheck, Clock, CheckCircle2 } from "lucide-react";
 import Footer from "../components/Footer";
 import InfoCard from "../components/InfoCard";
 import StatusTimeline from "../components/StatusTimeline";
+import { DEFAULT_VALET_SESSION, RETRIEVAL_TIMELINE_STEPS, STORAGE_KEYS } from "@/app/lib/parkingData";
 import { fadeUp, EASE_PREMIUM } from "@/app/lib/motion";
-
-// Mock data
-const MOCK_DATA = {
-  vehicleNumber: "KA 01 AB 1234",
-  valetName: "Rahul Sharma",
-  valetId: "EMP-004",
-};
-
-// Timeline steps
-interface TimelineStep {
-  id: string;
-  label: string;
-  timestamp?: string;
-}
-
-const TIMELINE_STEPS: TimelineStep[] = [
-  { id: "requested", label: "Retrieval requested" },
-  { id: "assigned", label: "Request assigned to Rahul Sharma" },
-  { id: "walking", label: "Valet walking to vehicle" },
-  { id: "picked", label: "Vehicle picked up" },
-  { id: "driving", label: "Driving toward valet gate" },
-  { id: "arrived", label: "Vehicle arrived at valet gate" },
-];
 
 export default function RetrievalProgressPage() {
   const router = useRouter();
   const [currentStep, setCurrentStep] = useState(0);
   const [isComplete, setIsComplete] = useState(false);
+  const [session] = useState(() => {
+    if (typeof window !== "undefined") {
+      const storedVehicle = sessionStorage.getItem(STORAGE_KEYS.VEHICLE_NUMBER);
+      if (storedVehicle) {
+        return { ...DEFAULT_VALET_SESSION, vehicleNumber: storedVehicle };
+      }
+    }
+    return DEFAULT_VALET_SESSION;
+  });
 
   // Simulate timeline progression
   useEffect(() => {
@@ -50,7 +32,7 @@ export default function RetrievalProgressPage() {
     const interval = setInterval(() => {
       setCurrentStep((prev) => {
         const nextStep = prev + 1;
-        if (nextStep >= TIMELINE_STEPS.length) {
+        if (nextStep >= RETRIEVAL_TIMELINE_STEPS.length) {
           setIsComplete(true);
           clearInterval(interval);
           return prev;
@@ -91,12 +73,8 @@ export default function RetrievalProgressPage() {
           >
             {/* Heading */}
             <div className="text-center">
-              <h1 className="text-2xl font-bold text-bg1 mb-2">
-                Retrieval Progress
-              </h1>
-              <p className="text-sm text-bg1/60">
-                Your vehicle is on its way
-              </p>
+              <h1 className="text-2xl font-bold text-bg1 mb-2">Retrieval Progress</h1>
+              <p className="text-sm text-bg1/60">Your vehicle is on its way</p>
             </div>
 
             {/* Vehicle & Valet Info */}
@@ -112,7 +90,7 @@ export default function RetrievalProgressPage() {
                 </div>
                 <div className="flex-1">
                   <p className="text-xs text-bg1/60 uppercase tracking-wider">Vehicle</p>
-                  <p className="text-lg font-bold text-bg1">{MOCK_DATA.vehicleNumber}</p>
+                  <p className="text-lg font-bold text-bg1">{session.vehicleNumber}</p>
                 </div>
               </div>
             </motion.div>
@@ -121,7 +99,7 @@ export default function RetrievalProgressPage() {
               <InfoCard
                 icon={ShieldCheck}
                 label="Valet"
-                value={MOCK_DATA.valetName}
+                value={session.valetName}
               />
               <InfoCard
                 icon={Clock}
@@ -136,7 +114,7 @@ export default function RetrievalProgressPage() {
               <h3 className="text-sm font-bold text-bg1/70 mb-4 uppercase tracking-wider">
                 Status
               </h3>
-              <StatusTimeline steps={TIMELINE_STEPS} currentStep={currentStep} />
+              <StatusTimeline steps={RETRIEVAL_TIMELINE_STEPS} currentStep={currentStep} />
             </div>
 
             {/* Completion */}
@@ -158,9 +136,7 @@ export default function RetrievalProgressPage() {
                   <h2 className="text-xl font-bold text-emerald-600 mb-2">
                     Your vehicle is ready for pickup!
                   </h2>
-                  <p className="text-sm text-bg1/60 mb-6">
-                    Please proceed to the valet gate
-                  </p>
+                  <p className="text-sm text-bg1/60 mb-6">Please proceed to the valet gate</p>
 
                   <button
                     onClick={handleDone}
