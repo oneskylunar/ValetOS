@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -9,11 +9,19 @@ import Footer from "../components/Footer";
 import InfoCard from "../components/InfoCard";
 import StatusBadge from "../components/StatusBadge";
 import { DEFAULT_VALET_SESSION, STORAGE_KEYS } from "@/app/lib/parkingData";
+import { api } from "@/app/lib/api";
 import { fadeUp, EASE_PREMIUM } from "@/app/lib/motion";
 
 export default function ParkingStatusPage() {
   const router = useRouter();
-  const [session] = useState(() => {
+
+  /**
+   * Session state and real-time backend synchronization:
+   * 1. Initializes session from sessionStorage if available, falling back to DEFAULT_VALET_SESSION.
+   * 2. Queries Express backend API (/vehicles?plate=...) to fetch live assigned valet, floor, and spot.
+   * 3. Seamlessly keeps offline fallback if the backend is unreachable.
+   */
+  const [session, setSession] = useState(() => {
     if (typeof window !== "undefined") {
       const storedVehicle = sessionStorage.getItem(STORAGE_KEYS.VEHICLE_NUMBER);
       const storedPhone = sessionStorage.getItem(STORAGE_KEYS.PHONE);
@@ -27,6 +35,25 @@ export default function ParkingStatusPage() {
     }
     return DEFAULT_VALET_SESSION;
   });
+
+  useEffect(() => {
+    const storedVehicle = typeof window !== "undefined" ? sessionStorage.getItem(STORAGE_KEYS.VEHICLE_NUMBER) : null;
+    if (storedVehicle) {
+      api.getVehicleByPlate(storedVehicle).then((veh) => {
+        if (veh) {
+          setSession((prev) => ({
+            ...prev,
+            vehicleNumber: veh.plate,
+            valetName: veh.valetName || prev.valetName,
+            valetId: veh.valetId || prev.valetId,
+            floor: veh.floor || prev.floor,
+            slot: veh.spotNumber || prev.slot,
+            status: veh.status === "parked" ? "Vehicle Parked" : veh.status,
+          }));
+        }
+      });
+    }
+  }, []);
 
   const handleRetrieveCar = () => {
     router.push("/retrieve-verify");

@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Exclude backend Express server and development scripts from frontend ESLint
+    "server/**",
+    "scripts/**",
   ]),
 ]);
 
